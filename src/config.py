@@ -1,0 +1,12 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SLACK_BOT_TOKEN = os.environ["SLACK_BOT_TOKEN"]
+SLACK_APP_TOKEN = os.environ["SLACK_APP_TOKEN"]
+ANTHROPIC_API_KEY = os.environ["ANTHROPIC_API_KEY"]
+GOOGLE_SERVICE_ACCOUNT_JSON = os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]
+GOOGLE_SHEET_ID = os.environ["GOOGLE_SHEET_ID"]
+UX_RESEARCH_CHANNEL_ID = os.environ["UX_RESEARCH_CHANNEL_ID"]
+INSIGHTS_CHANNEL_ID = os.environ["INSIGHTS_CHANNEL_ID"]
