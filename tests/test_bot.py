@@ -2,6 +2,63 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 
+def test_handle_insights_command_search():
+    from src.bot import handle_insights_command
+    mock_ack = MagicMock()
+    mock_respond = MagicMock()
+    mock_command = {"text": "search help and support", "channel_id": "C_INSIGHTS"}
+
+    sample_rows = [
+        {"Date": "2026-04-10", "Researcher": "Alice", "Feature Area": "Help & Support",
+         "Research Type": "Usability Test", "Key Observations": "• Users found RSA",
+         "Areas of Improvement": "", "Conclusion": "", "Image Links": "",
+         "Raw Text": "raw", "Message Link": "https://slack.com/1"}
+    ]
+
+    with patch("src.bot.get_all_rows", return_value=sample_rows), \
+         patch("src.bot.search_insights", return_value="Found 1 result.") as mock_search:
+        handle_insights_command(ack=mock_ack, respond=mock_respond, command=mock_command)
+
+    mock_ack.assert_called_once()
+    mock_search.assert_called_once_with("help and support", sample_rows)
+    mock_respond.assert_called_once_with("Found 1 result.")
+
+
+def test_handle_insights_command_summary():
+    from src.bot import handle_insights_command
+    mock_ack = MagicMock()
+    mock_respond = MagicMock()
+    mock_command = {"text": "summary Help & Support", "channel_id": "C_INSIGHTS"}
+
+    sample_rows = [
+        {"Date": "2026-04-10", "Researcher": "Alice", "Feature Area": "Help & Support",
+         "Research Type": "Usability Test", "Key Observations": "• obs",
+         "Areas of Improvement": "", "Conclusion": "", "Image Links": "",
+         "Raw Text": "raw", "Message Link": "https://slack.com/1"}
+    ]
+
+    with patch("src.bot.get_all_rows", return_value=sample_rows), \
+         patch("src.bot.generate_summary", return_value="Stakeholder summary.") as mock_summary:
+        handle_insights_command(ack=mock_ack, respond=mock_respond, command=mock_command)
+
+    mock_ack.assert_called_once()
+    mock_summary.assert_called_once_with("Help & Support", sample_rows)
+    mock_respond.assert_called_once_with("Stakeholder summary.")
+
+
+def test_handle_insights_command_unknown_subcommand():
+    from src.bot import handle_insights_command
+    mock_ack = MagicMock()
+    mock_respond = MagicMock()
+    mock_command = {"text": "help", "channel_id": "C_INSIGHTS"}
+
+    handle_insights_command(ack=mock_ack, respond=mock_respond, command=mock_command)
+
+    mock_ack.assert_called_once()
+    call_text = mock_respond.call_args[0][0]
+    assert "search" in call_text and "summary" in call_text
+
+
 def test_handle_research_message_writes_to_sheet():
     from src.bot import handle_research_message
     mock_event = {
