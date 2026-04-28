@@ -12,11 +12,17 @@ Conclusion:
 All users completed the task successfully."""
 
 
+def _mock_groq_response(text: str) -> MagicMock:
+    response = MagicMock()
+    response.choices = [MagicMock()]
+    response.choices[0].message.content = text
+    return response
+
+
 def test_parse_returns_required_keys():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text='{"feature_area": "Help & Support", "research_type": "Usability Test", "key_observations": ["Users in a hurry", "Located flows quickly"], "areas_of_improvement": ["Clarify Active Ride copy"], "conclusion": "All users completed task."}')]
+    mock_response = _mock_groq_response('{"feature_area": "Help & Support", "research_type": "Usability Test", "key_observations": ["Users in a hurry", "Located flows quickly"], "areas_of_improvement": ["Clarify Active Ride copy"], "conclusion": "All users completed task."}')
     with patch("src.parser._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = mock_response
         result = parse_research_dump(RAW_DUMP)
     assert "feature_area" in result
     assert "research_type" in result
@@ -27,10 +33,9 @@ def test_parse_returns_required_keys():
 
 
 def test_parse_joins_observations_to_string():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text='{"feature_area": "Repairs", "research_type": "Field Observation", "key_observations": ["Obs 1", "Obs 2"], "areas_of_improvement": [], "conclusion": ""}')]
+    mock_response = _mock_groq_response('{"feature_area": "Repairs", "research_type": "Field Observation", "key_observations": ["Obs 1", "Obs 2"], "areas_of_improvement": [], "conclusion": ""}')
     with patch("src.parser._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = mock_response
         result = parse_research_dump("some raw text")
     assert isinstance(result["key_observations"], str)
     assert "Obs 1" in result["key_observations"]
@@ -38,10 +43,9 @@ def test_parse_joins_observations_to_string():
 
 
 def test_parse_handles_missing_optional_fields():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text='{"feature_area": "Onboarding", "research_type": "Interview", "key_observations": ["Finding 1"], "areas_of_improvement": [], "conclusion": ""}')]
+    mock_response = _mock_groq_response('{"feature_area": "Onboarding", "research_type": "Interview", "key_observations": ["Finding 1"], "areas_of_improvement": [], "conclusion": ""}')
     with patch("src.parser._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = mock_response
         result = parse_research_dump("minimal dump")
     assert result["areas_of_improvement"] == ""
     assert result["conclusion"] == ""

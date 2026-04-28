@@ -1,7 +1,7 @@
-import anthropic
+from groq import Groq
 from src import config
 
-_client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+_client = Groq(api_key=config.GROQ_API_KEY)
 
 
 def _format_rows(rows: list) -> str:
@@ -20,8 +20,8 @@ def _format_rows(rows: list) -> str:
 
 def search_insights(query: str, rows: list) -> str:
     formatted = _format_rows(rows)
-    response = _client.messages.create(
-        model="claude-sonnet-4-6",
+    response = _client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
         max_tokens=1024,
         messages=[{
             "role": "user",
@@ -34,7 +34,7 @@ def search_insights(query: str, rows: list) -> str:
             )
         }],
     )
-    return response.content[0].text
+    return response.choices[0].message.content
 
 
 def generate_summary(feature_area: str, rows: list) -> str:
@@ -42,8 +42,8 @@ def generate_summary(feature_area: str, rows: list) -> str:
     if not filtered:
         return f"No research entries found for feature area: {feature_area}"
     formatted = _format_rows(filtered)
-    response = _client.messages.create(
-        model="claude-sonnet-4-6",
+    response = _client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
         max_tokens=1500,
         messages=[{
             "role": "user",
@@ -55,4 +55,4 @@ def generate_summary(feature_area: str, rows: list) -> str:
             )
         }],
     )
-    return response.content[0].text
+    return response.choices[0].message.content

@@ -13,45 +13,44 @@ SAMPLE_ROWS = [
 ]
 
 
+def _mock_groq_response(text: str) -> MagicMock:
+    response = MagicMock()
+    response.choices = [MagicMock()]
+    response.choices[0].message.content = text
+    return response
+
+
 def test_search_returns_string():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text="Found 1 relevant insight about Help & Support.")]
     with patch("src.search._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = _mock_groq_response("Found 1 relevant insight about Help & Support.")
         result = search_insights("help and support flow", SAMPLE_ROWS)
     assert isinstance(result, str)
     assert len(result) > 0
 
 
 def test_search_passes_rows_to_claude():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text="Results.")]
     with patch("src.search._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = _mock_groq_response("Results.")
         search_insights("repairs", SAMPLE_ROWS)
-    call_args = mock_client.messages.create.call_args
+    call_args = mock_client.chat.completions.create.call_args
     user_message = call_args[1]["messages"][0]["content"]
     assert "Repairs" in user_message
     assert "Workshop divided" in user_message
 
 
 def test_generate_summary_returns_string():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text="Summary of Help & Support research.")]
     with patch("src.search._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = _mock_groq_response("Summary of Help & Support research.")
         result = generate_summary("Help & Support", SAMPLE_ROWS)
     assert isinstance(result, str)
     assert len(result) > 0
 
 
 def test_generate_summary_filters_by_feature_area():
-    mock_response = MagicMock()
-    mock_response.content = [MagicMock(text="Summary.")]
     with patch("src.search._client") as mock_client:
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = _mock_groq_response("Summary.")
         generate_summary("Repairs", SAMPLE_ROWS)
-    call_args = mock_client.messages.create.call_args
+    call_args = mock_client.chat.completions.create.call_args
     user_message = call_args[1]["messages"][0]["content"]
     assert "Workshop divided" in user_message
     assert "RSA" not in user_message
