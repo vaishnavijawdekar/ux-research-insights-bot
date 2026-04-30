@@ -51,10 +51,11 @@ def answer_question(question: str, rows: list) -> str:
                 f"You are a UX research assistant. Answer this question using only the research entries below:\n\n"
                 f"Question: {question}\n\n"
                 f"Research entries:\n{formatted}\n\n"
-                "Group your answer by theme. For each theme, write a short problem statement on its own line, "
-                "followed by 2-3 sentences of elaboration with specific examples. "
-                "End each theme with the date(s) and Slack link(s) in parentheses. "
-                "Leave a blank line between themes. No bullet points, no bold, no markdown symbols. "
+                "Structure your response in exactly this format:\n\n"
+                "Start with 1-2 sentences that directly answer the question.\n\n"
+                "Then for each theme, write the theme name on its own line, followed by 1-2 bullet points "
+                "that are concise (one line each). Each bullet should end with the date and Slack link in parentheses.\n\n"
+                "Keep everything short. The whole response should be scannable in 30 seconds. "
                 "If the research entries don't contain anything relevant, say so in one sentence."
             )
         }],
