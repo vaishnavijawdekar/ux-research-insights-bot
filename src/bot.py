@@ -1,10 +1,11 @@
 import logging
+import threading
 from datetime import datetime, timezone
 from slack_bolt import App
 from src import config
 from src.parser import parse_research_dump
 from src.sheets import append_row, get_all_rows
-from src.search import search_insights, generate_summary
+from src.search import answer_question, generate_summary
 
 logger = logging.getLogger(__name__)
 
@@ -76,33 +77,39 @@ def handle_insights_summary(ack, respond, command) -> None:
     respond(result)
 
 
-@app.command("/insights")
-def handle_insights_command(ack, respond, command):
-    ack()
-    text = command.get("text", "").strip()
-    parts = text.split(" ", 1)
-    subcommand = parts[0].lower() if parts else ""
-    arg = parts[1].strip() if len(parts) > 1 else ""
 
-    if subcommand == "search":
-        if not arg:
-            respond("Usage: `/insights search <your query>`")
-            return
+@app.event("app_mention")
+def handle_mention(event, client):
+    channel = event.get("channel")
+    if channel != config.INSIGHTS_CHANNEL_ID:
+        return
+
+    thread_ts = event.get("thread_ts") or event.get("ts")
+    user_id = event.get("user")
+    text = event.get("text", "")
+
+    # Strip the @bot mention from the message
+    import re
+    question = re.sub(r"<@[A-Z0-9]+>", "", text).strip()
+    if not question:
+        client.chat_postMessage(
+            channel=channel,
+            thread_ts=thread_ts,
+            text="Hi! Ask me anything about past UX research. Example: _what do users think about onboarding?_"
+        )
+        return
+
+    _client_ref = client
+
+    def _run():
         rows = get_all_rows()
         if not rows:
-            respond("No research entries found yet.")
+            _client_ref.chat_postMessage(channel=channel, thread_ts=thread_ts, text="No research entries found yet.")
             return
-        respond(search_insights(arg, rows))
+        result = answer_question(question, rows)
+        _client_ref.chat_postMessage(channel=channel, thread_ts=thread_ts, text=result)
 
-    elif subcommand == "summary":
-        if not arg:
-            respond("Usage: `/insights summary <feature area>`\nExample: `/insights summary Help & Support`")
-            return
-        rows = get_all_rows()
-        respond(generate_summary(arg, rows))
-
-    else:
-        respond("Available commands:\n• `/insights search <query>` — search past insights\n• `/insights summary <feature area>` — get stakeholder summary")
+    threading.Thread(target=_run, daemon=True).start()
 
 
 @app.event("message")

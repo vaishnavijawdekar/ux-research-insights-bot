@@ -1,3 +1,6 @@
+import base64
+import json
+import os
 import gspread
 from google.oauth2.service_account import Credentials
 from src import config
@@ -6,7 +9,13 @@ SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
 
 def _get_worksheet():
-    creds = Credentials.from_service_account_file(config.GOOGLE_SERVICE_ACCOUNT_JSON, scopes=SCOPES)
+    b64 = os.environ.get("GOOGLE_SERVICE_ACCOUNT_B64")
+    if b64:
+        info = json.loads(base64.b64decode(b64).decode("utf-8"))
+    else:
+        info = json.loads(config.GOOGLE_SERVICE_ACCOUNT_JSON)
+        info["private_key"] = info["private_key"].replace("\\n", "\n")
+    creds = Credentials.from_service_account_info(info, scopes=SCOPES)
     client = gspread.authorize(creds)
     sheet = client.open_by_key(config.GOOGLE_SHEET_ID)
     return sheet.sheet1
